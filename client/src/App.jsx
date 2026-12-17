@@ -3,6 +3,7 @@ import { InteractiveNeuralVortex } from "@/components/ui/interactive-neural-vort
 import {
   ArrowUp,
   BriefcaseBusiness,
+  Film,
   House,
   LayoutGrid,
   Mail,
@@ -11,6 +12,7 @@ import {
 } from "lucide-react";
 
 const CyberOrb = lazy(() => import("@/components/ui/cyber-orb"));
+const MultimediaPage = lazy(() => import("@/pages/MultimediaPage"));
 
 const translations = {
   en: {
@@ -20,6 +22,7 @@ const translations = {
       projects: "Experience",
       projectList: "Projects",
       skills: "Skills",
+      multimedia: "Multimedia",
       contact: "Contact",
       cv: "CV",
     },
@@ -111,6 +114,7 @@ const translations = {
       projects: "Pengalaman",
       projectList: "Proyek",
       skills: "Keahlian",
+      multimedia: "Multimedia",
       contact: "Kontak",
       cv: "CV",
     },
@@ -542,6 +546,9 @@ function App() {
   const [theme, setTheme] = useState("dark");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
+  const [activePage, setActivePage] = useState(() =>
+    window.location.hash === "#multimedia" ? "multimedia" : "portfolio",
+  );
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -561,21 +568,56 @@ function App() {
   const heroImageRef = useRef(null);
   const scrollProgressRef = useRef(null);
 
+  useEffect(() => {
+    const onHashChange = () => {
+      if (window.location.hash === "#multimedia") {
+        setActivePage("multimedia");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (activePage === "multimedia" && window.location.hash !== "#multimedia") {
+        setActivePage("portfolio");
+      }
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [activePage]);
+
+  const openMultimediaPage = () => {
+    setActivePage("multimedia");
+    setMobileMenuOpen(false);
+    if (window.location.hash !== "#multimedia") {
+      window.history.pushState(null, "", "#multimedia");
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const handleNavClick = (sectionId) => {
     setActiveSection(sectionId);
     setMobileMenuOpen(false);
 
-    const section = document.getElementById(sectionId);
-    if (section) {
-      const headerOffset = 90;
-      const elementPosition = section.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.scrollY - headerOffset;
+    const scrollToTarget = () => {
+      const section = document.getElementById(sectionId);
+      if (section) {
+        const headerOffset = 90;
+        const elementPosition = section.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.scrollY - headerOffset;
 
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: "smooth",
-      });
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: "smooth",
+        });
+      }
+    };
+
+    if (activePage !== "portfolio") {
+      setActivePage("portfolio");
+      if (window.location.hash === "#multimedia") {
+        window.history.pushState(null, "", `#${sectionId}`);
+      }
+      window.setTimeout(scrollToTarget, 60);
+      return;
     }
+
+    scrollToTarget();
   };
 
   const t = translations[language];
@@ -916,30 +958,32 @@ function App() {
         ref={scrollProgressRef}
         aria-hidden="true"
       />
-      <aside className="scroll-rail" aria-label="Section navigation">
-        {[
-          ["home", t.nav.home],
-          ["about", t.nav.about],
-          ["experience", t.nav.projects],
-          ["projects", t.nav.projectList],
-          ["skills", t.nav.skills],
-          ["contact", t.nav.contact],
-        ].map(([sectionId, label]) => (
-          <a
-            href={`#${sectionId}`}
-            className={activeSection === sectionId ? "is-active" : ""}
-            key={sectionId}
-            aria-label={label}
-            title={label}
-            onClick={(event) => {
-              event.preventDefault();
-              handleNavClick(sectionId);
-            }}
-          >
-            <span />
-          </a>
-        ))}
-      </aside>
+      {activePage === "portfolio" && (
+        <aside className="scroll-rail" aria-label="Section navigation">
+          {[
+            ["home", t.nav.home],
+            ["about", t.nav.about],
+            ["experience", t.nav.projects],
+            ["projects", t.nav.projectList],
+            ["skills", t.nav.skills],
+            ["contact", t.nav.contact],
+          ].map(([sectionId, label]) => (
+            <a
+              href={`#${sectionId}`}
+              className={activeSection === sectionId ? "is-active" : ""}
+              key={sectionId}
+              aria-label={label}
+              title={label}
+              onClick={(event) => {
+                event.preventDefault();
+                handleNavClick(sectionId);
+              }}
+            >
+              <span />
+            </a>
+          ))}
+        </aside>
+      )}
       <header className="site-header">
         <div className="container nav-bar">
           <a href="#home" className="brand">
@@ -1012,7 +1056,11 @@ function App() {
             </a>
             <a
               href="#skills"
-              className={activeSection === "skills" ? "active" : ""}
+              className={
+                activePage === "portfolio" && activeSection === "skills"
+                  ? "active"
+                  : ""
+              }
               onClick={(event) => {
                 event.preventDefault();
                 handleNavClick("skills");
@@ -1021,8 +1069,22 @@ function App() {
               {t.nav.skills}
             </a>
             <a
+              href="#multimedia"
+              className={activePage === "multimedia" ? "active" : ""}
+              onClick={(event) => {
+                event.preventDefault();
+                openMultimediaPage();
+              }}
+            >
+              {t.nav.multimedia}
+            </a>
+            <a
               href="#contact"
-              className={activeSection === "contact" ? "active" : ""}
+              className={
+                activePage === "portfolio" && activeSection === "contact"
+                  ? "active"
+                  : ""
+              }
               onClick={(event) => {
                 event.preventDefault();
                 handleNavClick("contact");
@@ -1106,7 +1168,11 @@ function App() {
         </a>
         <a
           href="#skills"
-          className={activeSection === "skills" ? "active" : ""}
+          className={
+            activePage === "portfolio" && activeSection === "skills"
+              ? "active"
+              : ""
+          }
           onClick={(event) => {
             event.preventDefault();
             handleNavClick("skills");
@@ -1116,8 +1182,23 @@ function App() {
           <span>{t.nav.skills}</span>
         </a>
         <a
+          href="#multimedia"
+          className={activePage === "multimedia" ? "active" : ""}
+          onClick={(event) => {
+            event.preventDefault();
+            openMultimediaPage();
+          }}
+        >
+          <Film aria-hidden="true" />
+          <span>{t.nav.multimedia}</span>
+        </a>
+        <a
           href="#contact"
-          className={activeSection === "contact" ? "active" : ""}
+          className={
+            activePage === "portfolio" && activeSection === "contact"
+              ? "active"
+              : ""
+          }
           onClick={(event) => {
             event.preventDefault();
             handleNavClick("contact");
@@ -1128,6 +1209,24 @@ function App() {
         </a>
       </nav>
 
+      {activePage === "multimedia" ? (
+        <main id="multimedia">
+          <Suspense
+            fallback={
+              <div className="container mm-loading">
+                {language === "en"
+                  ? "Loading Multimedia showcase..."
+                  : "Memuat halaman Sistem Multimedia..."}
+              </div>
+            }
+          >
+            <MultimediaPage
+              language={language}
+              onBack={() => handleNavClick("home")}
+            />
+          </Suspense>
+        </main>
+      ) : (
       <main id="home">
         <section className="hero reveal-on-scroll">
           <InteractiveNeuralVortex />
@@ -1612,6 +1711,7 @@ function App() {
           </div>
         )}
       </main>
+      )}
 
       <footer className="site-footer">
         <div className="container footer-row">
